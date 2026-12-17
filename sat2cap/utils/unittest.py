@@ -1,4 +1,7 @@
-from ..data import landuse
+try:
+    from ..data import landuse
+except ImportError:  # pragma: no cover - land-use dataset loader not distributed
+    landuse = None
 from ..utils import utils
 from argparse import Namespace
 from ..multidata_raw import MultiDataRaw

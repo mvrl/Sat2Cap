@@ -11,7 +11,10 @@ import glob
 #code.interact(local=dict(globals(), **locals()))
 
 #local imports
-from ..geoclip import GeoClip
+try:
+    from ..models.geoclip import GeoClip
+except ImportError:  # pragma: no cover - pre-MoCo model, not distributed
+    GeoClip = None
 from ..utils.random_seed import set_seed
 from ..multidata import MultiData
 

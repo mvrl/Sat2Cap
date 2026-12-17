@@ -26,7 +26,10 @@ import rasterio
 ##local imports
 from ..models.geomoco import GeoMoCo
 from ..utils import random_seed, load_model
-from ..data import landuse
+try:
+    from ..data import landuse
+except ImportError:  # pragma: no cover - land-use dataset loader not distributed
+    landuse = None
 
 class LinearProbe(pl.LightningModule):
     def __init__(self,hparams):

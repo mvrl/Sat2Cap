@@ -14,7 +14,10 @@ import random
 
 #local imports
 from .models.geomoco import GeoMoCo
-from .models.geoclip import GeoClip
+try:
+    from .models.geoclip import GeoClip
+except ImportError:  # pragma: no cover - pre-MoCo model, not distributed
+    GeoClip = None
 
 
 
@@ -120,6 +123,11 @@ def main(args):
     if args.moco:
         geoclip = GeoMoCo(args)
     else:
+        if GeoClip is None:
+            raise ImportError(
+                'The pre-MoCo GeoClip model is not distributed with this '
+                'repository. Train with --moco (all released Sat2Cap models '
+                'use it).')
         geoclip = GeoClip(args)
     
     #initialize checkpoints and loggers

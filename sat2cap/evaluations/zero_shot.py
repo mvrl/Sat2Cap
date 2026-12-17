@@ -21,7 +21,10 @@ from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
 import rasterio
 
 ##local imports
-from ..models. geoclip import GeoClip
+try:
+    from ..models.geoclip import GeoClip
+except ImportError:  # pragma: no cover - pre-MoCo model, not distributed
+    GeoClip = None
 
 class ZeroShot(nn.Module):
     def __init__(self,hparams):

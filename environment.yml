@@ -14,10 +14,11 @@ dependencies:
     - transformers>=4.30
     - webdataset>=0.2
     - wandb
-    - numpy
+    - numpy<2  # rasterio/torchgeo/h5py/scikit-image here are built against numpy 1.x
     - matplotlib
     - scipy
     - scikit-learn
+    - scikit-image
     - tqdm
     - Pillow
     - imageio
@@ -29,3 +30,4 @@ dependencies:
     - huggingface_hub
     - git+https://github.com/openai/CLIP.git
     - cartopy
+    - basemap  # evaluations/generate_map.py imports mpl_toolkits.basemap

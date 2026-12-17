@@ -4,7 +4,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 import code
 #from ..utils.locationencoder.locationencoder.locationencoder import LocationEncoder
-from .siren import LocationEncoder
+# siren.py is not distributed with this repo; the spherical-harmonics encoder is
+# training-only and unused by the released models. Import it lazily so that
+# importing this module (and hence loading a pretrained checkpoint) never fails.
+try:
+    from .siren import LocationEncoder
+except ImportError:  # pragma: no cover
+    LocationEncoder = None
 
 #encoder for data and time. We use linear layers for this
 class GeoNet(nn.Module):
@@ -30,6 +36,11 @@ class SphericalNet(nn.Module):
         num_layers=4,
         num_classes=fc_dim
     )
+        if LocationEncoder is None:
+            raise ImportError(
+                'SphericalNet requires sat2cap/models/siren.py, which is not '
+                'distributed with this repository. Use GeoNet (spherical_harmonics=False), '
+                'which is what the released Sat2Cap models were trained with.')
         self.location_encoder = LocationEncoder('sphericalharmonics', 'siren', hparams)
         self.time_encoder = TimeNet()
 

@@ -3,7 +3,10 @@ import torch
 import code
 
 #local import
-from ..geoclip import GeoClip
+try:
+    from ..models.geoclip import GeoClip
+except ImportError:  # pragma: no cover - pre-MoCo model, not distributed
+    GeoClip = None
 if __name__ == '__main__':
     ckpt_path = 'root_path/logs/GeoClip/st07vzqb/checkpoints/epoch=0-step=2500-top_k_score=0.820.ckpt'
     out_path = 'root_path/logs/GeoClip/base_model/CLIP_32B.pt'
