@@ -19,7 +19,6 @@ from tqdm import tqdm
 from ..models.geomoco import GeoMoCo 
 from ..utils.random_seed import set_seed
 from ..multidata import MultiData
-from ..multidata_usa import MultiDataUS
 from ..utils.preprocess import Preprocess
 from ..data.region_data import RegionDataset
 #huggingface imports

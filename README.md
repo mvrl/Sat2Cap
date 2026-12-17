@@ -19,30 +19,105 @@ text associated with a given location.
 
 ## 🤗 Pretrained Models
 
-Pretrained Sat2Cap models are available on HuggingFace:
+Pretrained Sat2Cap weights are on HuggingFace at **[MVRL/Sat2Cap](https://huggingface.co/MVRL/Sat2Cap)**, also listed in the [MVRL Remote Sensing Foundation Models](https://huggingface.co/collections/MVRL/remote-sensing-foundation-models) collection.
 
-**[MVRL Remote Sensing Foundation Models](https://huggingface.co/collections/MVRL/remote-sensing-foundation-models)**
+Two files are published, both exported from the same training checkpoint. Pick based on whether you need the dynamic encoder:
 
-You can load the pretrained model with a single function call:
-
-```python
-from sat2cap.utils.load_model import load_sat2cap
-
-# Automatically downloads the checkpoint from HuggingFace Hub
-model = load_sat2cap(repo_id='MVRL/sat2cap', filename='sat2cap.ckpt')
-model.eval()
-```
-
-Or install `huggingface_hub` and download manually:
+| File | Contents | Use it when |
+|---|---|---|
+| `model.safetensors` | Satellite (overhead) vision encoder only | You just want image embeddings in CLIP space |
+| `sat2cap_dual.ckpt` | Vision encoder **+ dynamic (location + time) encoder** | You want to condition embeddings on where/when |
 
 ```bash
 pip install huggingface_hub
 ```
 
+### Option 1 — vision encoder only
+
+Loads with `transformers` alone; none of the code in this repo is required.
+
+```python
+from transformers import CLIPVisionModelWithProjection
+
+vision_encoder = CLIPVisionModelWithProjection.from_pretrained('MVRL/Sat2Cap').eval()
+
+# img_tensor: (B, 3, 224, 224), preprocessed with the satellite statistics below
+embeddings = vision_encoder(img_tensor).image_embeds        # (B, 512)
+embeddings = embeddings / embeddings.norm(p=2, dim=-1, keepdim=True)
+```
+
+> **Preprocessing matters.** Sat2Cap was trained with satellite-specific normalization, *not* CLIP's defaults. Use `sat2cap.utils.preprocess.Preprocess`, or replicate it: resize to 224, center crop 224, then normalize with `mean=(0.3670, 0.3827, 0.3338)`, `std=(0.2209, 0.1975, 0.1988)`.
+
+### Option 2 — the full model (with the dynamic encoder)
+
+```python
+from sat2cap.utils.load_model import load_sat2cap
+
+# Automatically downloads the checkpoint from HuggingFace Hub
+model = load_sat2cap(repo_id='MVRL/Sat2Cap', filename='sat2cap_dual.ckpt').eval()
+```
+
+Or download the checkpoint first and load it from disk:
+
 ```python
 from huggingface_hub import hf_hub_download
-ckpt_path = hf_hub_download(repo_id='MVRL/sat2cap', filename='sat2cap.ckpt')
+from sat2cap.utils.load_model import load_sat2cap
+
+ckpt_path = hf_hub_download(repo_id='MVRL/Sat2Cap', filename='sat2cap_dual.ckpt')
+model = load_sat2cap(ckpt_path=ckpt_path).eval()
 ```
+
+#### Accessing the two encoders
+
+```python
+model.imo_encoder    # satellite (overhead) vision encoder  -> 512-d
+model.geo_encoder    # dynamic location + time encoder      -> 512-d
+
+# The satellite encoder returns (normalized, unnormalized) embeddings
+normalized, unnormalized = model.imo_encoder(img_tensor)
+```
+
+#### Using the dynamic encoder
+
+The dynamic encoder produces a 512-d vector that is **added to the unnormalized** satellite embedding; the sum is then L2-normalized. It is a conditioning residual, not a standalone location embedding.
+
+```python
+import torch
+from sat2cap.utils.preprocess import Preprocess
+
+pre = Preprocess()
+
+with torch.no_grad():
+    _, overhead = model.imo_encoder(img_tensor)                  # (B, 512)
+
+    geo = pre.get_geo_encode(lat=40.758, long=-73.985,
+                             date_time='2012-12-20 23:00:00.0')  # (12,)
+    geo = geo.unsqueeze(0).to(overhead.device)
+
+    dynamic = overhead + model.geo_encoder(geo)
+    dynamic = dynamic / dynamic.norm(p=2, dim=-1, keepdim=True)   # compare to CLIP text
+```
+
+Holding the image fixed and varying `date_time` is what produces Sat2Cap's temporal maps — a winter night and a summer morning at the same place give different embeddings.
+
+<details>
+<summary><b>Input layout for <code>geo_encoder</code> (12-d)</b></summary>
+
+`Preprocess.get_geo_encode` builds this for you; the layout is documented for anyone calling the encoder directly.
+
+| Dims | Feature |
+|---|---|
+| 0-1 | `sin(pi*lat/90)`, `cos(pi*lat/90)` |
+| 2-3 | `sin(pi*lon/180)`, `cos(pi*lon/180)` |
+| 4-5 | `sin(2pi*y)`, `cos(2pi*y)` where `y = (year - 2015) / 15` |
+| 6-7 | `sin(2pi*month/12)`, `cos(2pi*month/12)` |
+| 8-9 | `sin(2pi*day/31)`, `cos(2pi*day/31)` |
+| 10-11 | `sin(2pi*hour/23)`, `cos(2pi*hour/23)` |
+
+Latitude precedes longitude. Date and time are required — there is no location-only
+mode, so pass a fixed timestamp if you only care about location.
+
+</details>
 
 ## 🚀 Quick Start: Text-Image Similarity Demo
 
@@ -61,7 +136,7 @@ from sat2cap.utils.load_model import load_sat2cap
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 # Load pretrained model
-model = load_sat2cap(repo_id='MVRL/sat2cap', filename='sat2cap.ckpt').to(device).eval()
+model = load_sat2cap(repo_id='MVRL/Sat2Cap', filename='sat2cap_dual.ckpt').to(device).eval()
 
 # Load CLIP text encoder
 tokenizer = AutoTokenizer.from_pretrained('openai/clip-vit-base-patch32')

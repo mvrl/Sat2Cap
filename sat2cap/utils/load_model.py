@@ -25,12 +25,14 @@ def load_clip(ckpt_path):
     print('Using CLIP')
     return clip
 
-def load_sat2cap(repo_id='MVRL/sat2cap', filename='sat2cap.ckpt', ckpt_path=None):
+def load_sat2cap(repo_id='MVRL/Sat2Cap', filename='sat2cap_dual.ckpt', ckpt_path=None):
     """Load the Sat2Cap model from HuggingFace Hub or a local checkpoint.
 
     Args:
-        repo_id (str): HuggingFace Hub repository ID. Defaults to 'MVRL/sat2cap'.
-        filename (str): Filename of the checkpoint in the repository. Defaults to 'sat2cap.ckpt'.
+        repo_id (str): HuggingFace Hub repository ID. Defaults to 'MVRL/Sat2Cap'.
+        filename (str): Checkpoint filename in the repository. Defaults to
+            'sat2cap_dual.ckpt', which contains the overhead vision encoder and
+            the dynamic (location + time) encoder.
         ckpt_path (str, optional): Path to a local checkpoint file. If provided,
             the HuggingFace Hub download is skipped.
 

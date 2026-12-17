@@ -1,7 +1,6 @@
 import pytorch_lightning as pl
 import torch
 import numpy as np
-import matplotlib.pyplot as plt
 import pandas as pd
 from argparse import ArgumentParser, RawTextHelpFormatter 
 import code

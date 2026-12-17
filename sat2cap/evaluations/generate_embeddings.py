@@ -59,7 +59,6 @@ if __name__ == '__main__':
     geoclip = pretrained_model.imo_encoder.eval().to(device)
 
     geo_processor = Preprocess()
-    all_img_paths = 
     for params in geoclip.parameters():
         params.requires_grad=False
     
